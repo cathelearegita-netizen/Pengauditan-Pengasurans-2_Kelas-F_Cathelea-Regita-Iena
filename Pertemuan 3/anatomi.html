@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Anatomi Mesin Audit Siklus Penjualan PT CMS (Model CMS-14)</title>
+  <style>
+    :root {
+      --bg-dark: #0f1217;
+      --panel-bg: #181d26;
+      --panel-border: #2c3545;
+      --text-main: #d8e2f0;
+      --text-dim: #8292a8;
+      --accent-gold: #e5b358;
+      --accent-red: #ff385c;
+      --accent-blue: #38bdf8;
+      --accent-green: #34d399;
+      --mono-font: 'JetBrains Mono', 'Fira Code', 'SF Mono', Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Header Bar */
+    header {
+      background: var(--panel-bg);
+      border-bottom: 1px solid var(--panel-border);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .brand h1 { font-size: 1.05rem; font-family: var(--mono-font); color: var(--accent-gold); letter-spacing: 0.5px; }
+    .brand p { font-size: 0.75rem; color: var(--text-dim); }
+    .status-badge {
+      font-family: var(--mono-font);
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 4px;
+      background: rgba(255, 56, 92, 0.15);
+      color: var(--accent-red);
+      border: 1px solid var(--accent-red);
+      font-weight: bold;
+    }
+
+    /* Main Container */
+    .workbench {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      flex: 1;
+      height: calc(100vh - 65px);
+    }
+
+    /* Visualizer Frame */
+    .viewport {
+      position: relative;
+      background: radial-gradient(circle at 50% 50%, #161b24 0%, #0d1015 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    svg#rig-svg {
+      width: 95%;
+      height: 92%;
+      filter: drop-shadow(0 15px 35px rgba(0,0,0,0.6));
+    }
+
+    /* Side Telemetry & Controls */
+    .sidebar {
+      background: var(--panel-bg);
+      border-left: 1px solid var(--panel-border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 20px;
+      gap: 18px;
+    }
+
+    .section-title {
+      font-family: var(--mono-font);
+      font-size: 0.75rem;
+      color: var(--accent-blue);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      border-bottom: 1px solid var(--panel-border);
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+    }
+
+    .hud-card {
+      background: rgba(15, 18, 23, 0.7);
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+    }
+    .metric-val {
+      font-family: var(--mono-font);
+      font-weight: 600;
+    }
+    .val-danger { color: var(--accent-red); }
+    .val-warn { color: var(--accent-gold); }
+    .val-ok { color: var(--accent-green); }
+
+    /* Interactive Controls */
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+    }
+
+    .toggle-switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 22px;
+    }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #2c3545;
+      transition: .3s;
+      border-radius: 22px;
+    }
+    .slider:before {
+      position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px;
+      background-color: white;
+      transition: .3s;
+      border-radius: 50%;
+    }
+    input:checked + .slider { background-color: var(--accent-red); }
+    input:checked + .slider:before { transform: translateX(22px); }
+
+    .btn-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    button.btn-ctrl {
+      background: #252e3d;
+      border: 1px solid var(--panel-border);
+      color: var(--text-main);
+      padding: 8px;
+      font-size: 0.75rem;
+      font-family: var(--mono-font);
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    button.btn-ctrl:hover {
+      background: #323d4f;
+      border-color: var(--accent-blue);
+    }
+    button.btn-ctrl.active {
+      background: var(--accent-blue);
+      color: #0b0f15;
+      font-weight: bold;
+    }
+
+    /* Callout & Component Description */
+    .details-box {
+      font-size: 0.8rem;
+      line-height: 1.45;
+      color: var(--text-dim);
+      background: #11151c;
+      padding: 10px;
+      border-radius: 4px;
+      border-left: 3px solid var(--accent-gold);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <h1>THE SALES-CYCLE MECHANIZED RIG (CMS-14)</h1>
+      <p>Audit Simulation Platform &middot; PT Cipta Medika Sejahtera (FY 2023) &middot; KAP Hadi, Suripto &amp; Rekan</p>
+    </div>
+    <div class="status-badge" id="covenant-badge">COVENANT STATUS: BREACHED (DEFAULT)</div>
+  </header>
+
+  <div class="workbench">
+    <!-- Viewport SVG Isometrik -->
+    <div class="viewport">
+      <svg id="rig-svg" viewBox="0 0 960 620">
+        <defs>
+          <!-- Linear & Radial Gradients -->
+          <linearGradient id="baseGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#242b36" />
+            <stop offset="100%" stop-color="#14181f" />
+          </linearGradient>
+          <linearGradient id="metalGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#64748b" />
+            <stop offset="50%" stop-color="#475569" />
+            <stop offset="100%" stop-color="#334155" />
+          </linearGradient>
+          <linearGradient id="brassGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#d4af37" />
+            <stop offset="50%" stop-color="#f5d77f" />
+            <stop offset="100%" stop-color="#aa820a" />
+          </linearGradient>
+          <radialGradient id="alertGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ff385c" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#ff385c" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+
+        <!-- Baseplate Isometrik (Tingkat 1) -->
+        <g id="baseplate">
+          <polygon points="480,110 880,310 480,510 80,310" fill="url(#baseGrad)" stroke="#334155" stroke-width="2" />
+          <polygon points="80,310 480,510 480,535 80,335" fill="#12151b" />
+          <polygon points="880,310 480,510 480,535 880,335" fill="#1a1f26" />
+          <!-- Neoprene Leveling Feet -->
+          <circle cx="80" cy="335" r="7" fill="#0b0e13" />
+          <circle cx="880" cy="335" r="7" fill="#0b0e13" />
+          <circle cx="480" cy="535" r="8" fill="#0b0e13" />
+          <circle cx="480" cy="110" r="6" fill="#0b0e13" />
+          <!-- Laser Calibrated Rules -->
+          <line x1="160" y1="350" x2="440" y2="490" stroke="#475569" stroke-dasharray="3 3" />
+          <text x="260" y="440" fill="#64748b" font-size="9" font-family="monospace" transform="rotate(27 260 440)">MATERIALITY AXIS [PM=Rp271.6M / TE=Rp163.0M]</text>
+        </g>
+
+        <!-- Rel Pemandu Baja & Poros Penggerak (Tingkat 2) -->
+        <g id="guide-rails">
+          <line x1="220" y1="240" x2="740" y2="500" stroke="#64748b" stroke-width="7" stroke-linecap="round" />
+          <line x1="220" y1="240" x2="740" y2="500" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" />
+          <line x1="240" y1="210" x2="760" y2="470" stroke="#64748b" stroke-width="7" stroke-linecap="round" />
+          <line x1="240" y1="210" x2="760" y2="470" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" />
+        </g>
+
+        <!-- Modul 1: Gerbang Otorisasi Kredit & Override RS Mitra Husada -->
+        <g id="mod-credit" transform="translate(250, 190)">
+          <!-- Silinder Hidrolik -->
+          <rect x="0" y="0" width="30" height="70" rx="4" fill="url(#metalGrad)" stroke="#1e293b" />
+          <!-- Tuas Eksentrik Bypass -->
+          <line id="override-lever" x1="15" y1="10" x2="45" y2="-15" stroke="url(#brassGrad)" stroke-width="6" stroke-linecap="round" />
+          <circle id="override-pivot" cx="15" cy="10" r="5" fill="#f59e0b" />
+          <text x="-40" y="-20" fill="#e5b358" font-size="10" font-family="monospace">OVERRIDE DIREKSI</text>
+          <text x="-40" y="-10" fill="#94a3b8" font-size="8">RS Mitra Husada (Rp2,1M)</text>
+        </g>
+
+        <!-- Modul 2: Geneva Rotor Three-Way Match & Faktur Fiktif -->
+        <g id="mod-geneva" transform="translate(420, 260)">
+          <!-- Rotor PO, SO, BOL -->
+          <circle cx="0" cy="0" r="32" fill="#1e293b" stroke="#475569" stroke-width="2" />
+          <circle id="rotor-disc" cx="0" cy="0" r="24" fill="none" stroke="#e2e8f0" stroke-width="3" stroke-dasharray="14 6" />
+          <circle cx="0" cy="0" r="6" fill="#38bdf8" />
+          <!-- Indikator Ketiadaan BOL (Faktur Fiktif) -->
+          <path id="bol-pawl" d="M -15,-40 L 0,-15 L 15,-40 Z" fill="#ff385c" />
+          <text x="28" y="-5" fill="#38bdf8" font-size="10" font-family="monospace">GENEVA 3-WAY MATCH</text>
+          <text x="28" y="7" fill="#ff385c" font-size="8" id="geneva-subtext">INV-4414 (Rp3,11M) BOL Hilang!</text>
+        </g>
+
+        <!-- Kereta Gantry Bergerak (Direction of Tests) -->
+        <g id="gantry-carriage" transform="translate(480, 370)">
+          <!-- Badan Kereta -->
+          <polygon points="0,-25 45,-3 0,20 -45,-3" fill="url(#metalGrad)" stroke="#f8fafc" stroke-width="1.5" />
+          <!-- Penunjuk Vouching vs Tracing -->
+          <polygon id="arrow-vouching" points="15,-10 38,-2 15,6" fill="#38bdf8" />
+          <polygon id="arrow-tracing" points="-15,-10 -38,-2 -15,6" fill="#64748b" opacity="0.4" />
+          <circle cx="0" cy="-2" r="5" fill="#e5b358" />
+          <text x="-50" y="40" fill="#f8fafc" font-size="9" font-family="monospace">GANTRY AUDIT INSPECTOR</text>
+        </g>
+
+        <!-- Modul 3: Tabung Siphon Lapping Kasir & Retur Fiktif -->
+        <g id="mod-siphon" transform="translate(580, 200)">
+          <!-- Tabung Kaca Fluida -->
+          <rect x="0" y="0" width="26" height="85" rx="13" fill="rgba(56, 189, 248, 0.15)" stroke="#38bdf8" stroke-width="1.5" />
+          <rect id="fluid-level" x="3" y="30" width="20" height="52" rx="10" fill="#38bdf8" opacity="0.6" />
+          <!-- Katup Celah Lapping -->
+          <line x1="26" y1="45" x2="52" y2="45" stroke="#ef4444" stroke-width="3" stroke-dasharray="3 2" />
+          <text x="60" y="42" fill="#ef4444" font-size="9" font-family="monospace">LAPPING TRAP</text>
+          <text x="60" y="52" fill="#94a3b8" font-size="8">Kasir Rangkap Subledger</text>
+        </g>
+
+        <!-- Modul 4: Sel Beban Torsi Cadangan Piutang (ECL SAK 71) -->
+        <g id="mod-ecl" transform="translate(680, 310)">
+          <!-- Pegas Spiral Torsi -->
+          <path id="ecl-spring" d="M 0,0 C 20,-10 20,-30 0,-40 C -20,-50 -20,-70 0,-80" fill="none" stroke="#e5b358" stroke-width="4" stroke-linecap="round" />
+          <!-- Jarum Defleksi Penurunan Nilai -->
+          <line id="ecl-pointer" x1="0" y1="-40" x2="35" y2="-20" stroke="#ff385c" stroke-width="3" stroke-linecap="round" />
+          <text x="25" y="-60" fill="#e5b358" font-size="9" font-family="monospace">ECL TORQUE CELL</text>
+          <text x="25" y="-50" fill="#ff385c" font-size="8">Defisit Cadangan: Rp839,2 Jt</text>
+        </g>
+
+        <!-- Modul 5: Manometer EBT & Pelampung Current Ratio (Bank Covenant) -->
+        <g id="mod-covenant" transform="translate(370, 470)">
+          <!-- Dial Manometer Bulat EBT -->
+          <circle cx="0" cy="0" r="38" fill="#181d26" stroke="#475569" stroke-width="3" />
+          <!-- Zona Merah Covenant (< Rp8.00 M) -->
+          <path d="M -30,0 A 30 30 0 0 1 10,-28" fill="none" stroke="#ff385c" stroke-width="5" />
+          <line id="ebt-needle" x1="0" y1="0" x2="-22" y2="-12" stroke="#f8fafc" stroke-width="2.5" stroke-linecap="round" />
+          <circle cx="0" cy="0" r="4" fill="#38bdf8" />
+          <text x="-32" y="52" fill="#e2e8f0" font-size="9" font-family="monospace">EBT: Rp1,62M (Batas Rp8,0M)</text>
+
+          <!-- Kolom Merkuri Current Ratio -->
+          <g transform="translate(130, -35)">
+            <rect x="0" y="0" width="16" height="70" rx="8" fill="#11151c" stroke="#475569" />
+            <rect id="cr-mercury" x="2" y="38" width="12" height="30" rx="6" fill="#ff385c" />
+            <line x1="-5" y1="25" x2="21" y2="25" stroke="#e5b358" stroke-dasharray="2 2" />
+            <text x="25" y="28" fill="#e5b358" font-size="8">Min 1,75x</text>
+            <text x="25" y="48" fill="#ff385c" font-size="8" font-family="monospace" id="cr-readout">1,52x (DROP)</text>
+          </g>
+        </g>
+
+        <!-- Kubah Lampu Peringatan Risiko Pengendalian (Control Risk High) -->
+        <g id="alert-beacon" transform="translate(480, 80)">
+          <circle cx="0" cy="0" r="22" fill="url(#alertGlow)" />
+          <circle cx="0" cy="0" r="10" fill="#ff385c" />
+          <text x="0" y="-18" text-anchor="middle" fill="#ff385c" font-size="9" font-family="monospace" font-weight="bold">HIGH RISK: CR KRITIS</text>
+        </g>
+      </svg>
+    </div>
+
+    <!-- Sidebar Telemetri & Panel Kendali -->
+    <div class="sidebar">
+      <div>
+        <div class="section-title">Telemetry &amp; Audit Thresholds</div>
+        <div class="hud-card">
+          <div class="metric-row">
+            <span>Planning Materiality (PM)</span>
+            <span class="metric-val">Rp 271.625.000</span>
+          </div>
+          <div class="metric-row">
+            <span>Performance Mat. (TE)</span>
+            <span class="metric-val val-warn">Rp 162.975.000</span>
+          </div>
+          <div class="metric-row">
+            <span>Trivial Threshold (SUM)</span>
+            <span class="metric-val">Rp 8.148.750</span>
+          </div>
+          <div class="metric-row" style="border-top: 1px solid var(--panel-border); padding-top: 6px;">
+            <span>Total Temuan Koreksi (AJE)</span>
+            <span class="metric-val val-danger" id="total-aje-val">Rp 8.348.720.000</span>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Arah Pengujian (Arens Ch. 14)</div>
+        <div class="btn-group">
+          <button class="btn-ctrl active" id="btn-vouching" onclick="setDirection('vouching')">VOUCHING<br><small style="font-size:0.65rem">(Occurrence)</small></button>
+          <button class="btn-ctrl" id="btn-tracing" onclick="setDirection('tracing')">TRACING<br><small style="font-size:0.65rem">(Completeness)</small></button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Simulasi Kerusakan Pengendalian</div>
+        <div class="control-group">
+          <div class="toggle-row">
+            <div>
+              <strong>Bypass Otorisasi Kredit</strong><br>
+              <small style="color:var(--text-dim)">RS Mitra Husada (Rp2,1 M)</small>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="chk-override" checked onchange="updateSim()">
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong>Faktur Fiktif Tanpa BOL</strong><br>
+              <small style="color:var(--text-dim)">CV Bio Mandiri (Rp3,11 M)</small>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="chk-fiktif" checked onchange="updateSim()">
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong>Lapping Kasir &amp; Retur Fiktif</strong><br>
+              <small style="color:var(--text-dim)">CM-23-088 (Rp350 Juta)</small>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="chk-lapping" checked onchange="updateSim()">
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong>Kekurangan Cadangan ECL</strong><br>
+              <small style="color:var(--text-dim)">Penurunan Nilai (Rp839 Juta)</small>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="chk-ecl" checked onchange="updateSim()">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Bank Mega Artha Covenant Status</div>
+        <div class="hud-card">
+          <div class="metric-row">
+            <span>EBT Target: &ge; Rp 8,00 M</span>
+            <span class="metric-val val-danger" id="ebt-status">Rp 1,62 M (GAGAL)</span>
+          </div>
+          <div class="metric-row">
+            <span>Current Ratio: &ge; 1,75x</span>
+            <span class="metric-val val-danger" id="cr-status">1,52x (GAGAL)</span>
+          </div>
+          <div class="metric-row">
+            <span>Pilihan Opini Auditor</span>
+            <span class="metric-val val-danger" id="opinion-status">ADVERSE / WTP-EoM</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="details-box" id="explanation-box">
+        <strong>Status Diagnostik Mesin:</strong><br>
+        Seluruh katup pengaman terpicu. Akumulasi salah saji moneter melampaui Materialitas Pelaksanaan (TE) hingga 51 kali lipat, memicu pelanggaran klausul utang Rp45 Miliar.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // State Model Sesuai KKP PT CMS & Arens Ch. 14
+    let state = {
+      direction: 'vouching',
+      overrideActive: true,
+      fiktifActive: true,
+      lappingActive: true,
+      eclActive: true
+    };
+
+    function setDirection(dir) {
+      state.direction = dir;
+      document.getElementById('btn-vouching').classList.toggle('active', dir === 'vouching');
+      document.getElementById('btn-tracing').classList.toggle('active', dir === 'tracing');
+
+      const vArrow = document.getElementById('arrow-vouching');
+      const tArrow = document.getElementById('arrow-tracing');
+      const gantry = document.getElementById('gantry-carriage');
+
+      if (dir === 'vouching') {
+        vArrow.setAttribute('fill', '#38bdf8');
+        vArrow.setAttribute('opacity', '1');
+        tArrow.setAttribute('fill', '#64748b');
+        tArrow.setAttribute('opacity', '0.3');
+        gantry.setAttribute('transform', 'translate(480, 370)');
+        document.getElementById('explanation-box').innerHTML = 
+          '<strong>Arah Pengujian: VOUCHING (Occurrence)</strong><br>Menguji dari Jurnal Penjualan mundur ke Dokumen Pengiriman & Pesanan untuk mendeteksi penjualan fiktif (Arens Ch. 14).';
+      } else {
+        tArrow.setAttribute('fill', '#34d399');
+        tArrow.setAttribute('opacity', '1');
+        vArrow.setAttribute('fill', '#64748b');
+        vArrow.setAttribute('opacity', '0.3');
+        gantry.setAttribute('transform', 'translate(360, 310)');
+        document.getElementById('explanation-box').innerHTML = 
+          '<strong>Arah Pengujian: TRACING (Completeness)</strong><br>Menguji dari Dokumen Pengiriman (BOL) maju ke Jurnal Penjualan untuk mendeteksi kiriman yang belum dicatat / unrecorded sales (AJE 05).';
+      }
+    }
+
+    function updateSim() {
+      state.overrideActive = document.getElementById('chk-override').checked;
+      state.fiktifActive = document.getElementById('chk-fiktif').checked;
+      state.lappingActive = document.getElementById('chk-lapping').checked;
+      state.eclActive = document.getElementById('chk-ecl').checked;
+
+      // Hitung akumulasi salah saji moneter
+      let totalAJE = 444000000 + 1942500000 + 440000000; // Dasar salah saji pisah batas & markup
+      if (state.overrideActive) totalAJE += 0; // Otorisasi memicu risiko piutang macet
+      if (state.fiktifActive) totalAJE += 3108000000;
+      if (state.lappingActive) totalAJE += 350000000;
+      if (state.eclActive) totalAJE += 839220000;
+
+      // Update Label Total AJE
+      document.getElementById('total-aje-val').innerText = 'Rp ' + totalAJE.toLocaleString('id-ID');
+
+      // Animasi Elemen SVG
+      const lever = document.getElementById('override-lever');
+      if (state.overrideActive) {
+        lever.setAttribute('x2', '45');
+        lever.setAttribute('y2', '-15');
+      } else {
+        lever.setAttribute('x2', '15');
+        lever.setAttribute('y2', '-30');
+      }
+
+      const pawl = document.getElementById('bol-pawl');
+      const genevaText = document.getElementById('geneva-subtext');
+      if (state.fiktifActive) {
+        pawl.setAttribute('fill', '#ff385c');
+        genevaText.innerText = 'INV-4414 (Rp3,11M) BOL Hilang!';
+        genevaText.setAttribute('fill', '#ff385c');
+      } else {
+        pawl.setAttribute('fill', '#34d399');
+        genevaText.innerText = 'Three-Way Match Terpenuhi';
+        genevaText.setAttribute('fill', '#34d399');
+      }
+
+      // Evaluasi Dampak Debt Covenant
+      const ebtDial = document.getElementById('ebt-needle');
+      const crMercury = document.getElementById('cr-mercury');
+      const crReadout = document.getElementById('cr-readout');
+      const badge = document.getElementById('covenant-badge');
+      const ebtStatus = document.getElementById('ebt-status');
+      const crStatus = document.getElementById('cr-status');
+      const opStatus = document.getElementById('opinion-status');
+
+      if (totalAJE > 2000000000) {
+        // Drop Parah (Pelanggaran Covenant Terjadi)
+        ebtDial.setAttribute('x2', '-24');
+        ebtDial.setAttribute('y2', '-10');
+        crMercury.setAttribute('y', '38');
+        crMercury.setAttribute('height', '30');
+        crMercury.setAttribute('fill', '#ff385c');
+        crReadout.innerText = '1,52x (DROP)';
+        crReadout.setAttribute('fill', '#ff385c');
+
+        badge.innerText = 'COVENANT STATUS: BREACHED (DEFAULT)';
+        badge.style.color = '#ff385c';
+        badge.style.borderColor = '#ff385c';
+        badge.style.background = 'rgba(255, 56, 92, 0.15)';
+
+        ebtStatus.innerText = 'Rp 1,62 M (GAGAL)';
+        crStatus.innerText = '1,52x (GAGAL)';
+        opStatus.innerText = 'ADVERSE / WTP-EoM';
+      } else {
+        // Pemulihan Semu bila koreksi tidak diusulkan
+        ebtDial.setAttribute('x2', '10');
+        ebtDial.setAttribute('y2', '-25');
+        crMercury.setAttribute('y', '15');
+        crMercury.setAttribute('height', '53');
+        crMercury.setAttribute('fill', '#34d399');
+        crReadout.innerText = '1,84x (OK)';
+        crReadout.setAttribute('fill', '#34d399');
+
+        badge.innerText = 'COVENANT STATUS: COMPLIANT (AS REPORTED)';
+        badge.style.color = '#34d399';
+        badge.style.borderColor = '#34d399';
+        badge.style.background = 'rgba(52, 211, 153, 0.15)';
+
+        ebtStatus.innerText = 'Rp 5,43 M (Buku Klien)';
+        crStatus.innerText = '1,84x (Buku Klien)';
+        opStatus.innerText = 'WTP MODIFIKASI';
+      }
+    }
+
+    // Inisialisasi awal
+    updateSim();
+  </script>
+</body>
+</html>
