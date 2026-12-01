@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Audit Command Dashboard &amp; Buku 3D Interaktif: PT CMS (Arens Ch. 14)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --desk-wood: #18130f;
+      --desk-mat: #1e2923;
+      --paper-cream: #fbf7ee;
+      --paper-darker: #f0e6d2;
+      --paper-edge: #d8c8b0;
+      --ink-black: #1e293b;
+      --accent-audit-red: #dc2626;
+      --accent-audit-blue: #0284c7;
+      --accent-audit-gold: #d97706;
+      --accent-audit-green: #16a34a;
+      --sticky-note: #fef08a;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0f172a;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    .font-serif-book { font-family: 'Merriweather', Georgia, serif; }
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    /* 3D Book Stage & Desk Texture */
+    .book-stage {
+      background: radial-gradient(circle at 50% 45%, #26332c 0%, #14110e 100%);
+      perspective: 2200px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Subtle desk grid pattern */
+    .book-stage::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 32px 32px;
+      pointer-events: none;
+    }
+
+    .book {
+      position: relative;
+      width: 100%;
+      max-width: 1020px;
+      min-height: 580px;
+      background: var(--paper-edge);
+      border-radius: 12px;
+      box-shadow: 0 30px 60px rgba(0,0,0,0.7), 0 8px 20px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.2);
+      display: flex;
+      transform-style: preserve-3d;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), max-width 0.4s ease;
+    }
+
+    /* Spine Center Crease (Desktop only) */
+    @media (min-width: 1024px) {
+      .book::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 0;
+        width: 34px;
+        height: 100%;
+        transform: translateX(-50%);
+        background: linear-gradient(to right, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.02) 50%, rgba(0,0,0,0.25) 100%);
+        z-index: 40;
+        pointer-events: none;
+      }
+    }
+
+    /* Spread Layout */
+    .spread {
+      display: none;
+      width: 100%;
+      min-height: 580px;
+      animation: fadeInSpread 0.4s ease forwards;
+    }
+    .spread.active {
+      display: flex;
+      flex-direction: column;
+    }
+    @media (min-width: 1024px) {
+      .spread.active {
+        flex-direction: row;
+      }
+    }
+
+    @keyframes fadeInSpread {
+      from { opacity: 0.4; transform: scale(0.985); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* Page Surfaces */
+    .page {
+      flex: 1;
+      background: var(--paper-cream);
+      color: var(--ink-black);
+      padding: 28px 34px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: inset 0 0 40px rgba(0,0,0,0.04);
+    }
+
+    .page.left {
+      border-radius: 10px 10px 0 0;
+      border-bottom: 1px solid #d4c5ab;
+      background: linear-gradient(to bottom, #f4eee0, var(--paper-cream) 10%);
+    }
+    .page.right {
+      border-radius: 0 0 10px 10px;
+      background: linear-gradient(to top, #f4eee0, var(--paper-cream) 10%);
+    }
+
+    @media (min-width: 1024px) {
+      .page.left {
+        border-radius: 10px 0 0 10px;
+        border-bottom: none;
+        border-right: 1px solid #d4c5ab;
+        background: linear-gradient(to right, #f2ecdd, var(--paper-cream) 8%);
+      }
+      .page.right {
+        border-radius: 0 10px 10px 0;
+        border-left: 1px solid #d4c5ab;
+        background: linear-gradient(to left, #f2ecdd, var(--paper-cream) 8%);
+      }
+    }
+
+    /* Sticky Note */
+    .sticky-note {
+      background: var(--sticky-note);
+      padding: 12px 14px;
+      border-radius: 2px;
+      box-shadow: 2px 4px 10px rgba(0,0,0,0.12);
+      font-size: 0.78rem;
+      color: #713f12;
+      line-height: 1.45;
+      margin-top: auto;
+      transform: rotate(-1deg);
+      border: 1px solid #fde047;
+      transition: transform 0.2s ease;
+    }
+    .sticky-note:hover { transform: rotate(0deg) scale(1.01); }
+
+    /* Flap Reveal */
+    .flap-container {
+      margin-top: 12px;
+      margin-bottom: 14px;
+      background: #e9dfC4;
+      border: 1px dashed #b8a688;
+      border-radius: 8px;
+      cursor: pointer;
+      overflow: hidden;
+      transition: all 0.2s;
+    }
+    .flap-container:hover { background: #e3d6b6; }
+    .flap-body {
+      display: none;
+      background: #fbf7ee;
+      border-top: 1px solid #dcd1b6;
+    }
+    .flap-container.open .flap-body { display: block; }
+    .flap-container.open .flap-chevron { transform: rotate(180deg); }
+
+    /* 3D Pop-up Card */
+    .lab-surface {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      perspective: 1200px;
+      transform-style: preserve-3d;
+    }
+    .popup-card {
+      flex: 1;
+      background: #ffffff;
+      border: 1px solid #d4c5ab;
+      border-radius: 10px;
+      box-shadow: 0 15px 30px rgba(0,0,0,0.08), 0 2px 6px rgba(0,0,0,0.04);
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      transform-style: preserve-3d;
+      transform: rotateX(4deg) translateZ(10px);
+      transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.4s ease;
+    }
+    .popup-card:hover {
+      transform: rotateX(0deg) translateZ(20px);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.12);
+    }
+
+    /* Teacher / Presentation Mode */
+    body.teacher-mode .sidebar-panel,
+    body.teacher-mode .kpi-ribbon,
+    body.teacher-mode .page.left {
+      display: none !important;
+    }
+    body.teacher-mode .page.right {
+      border-radius: 12px;
+      width: 100%;
+    }
+    body.teacher-mode .book {
+      max-width: 1200px;
+      min-height: 75vh;
+    }
+    body.teacher-mode .book::after { display: none; }
+
+    /* Animated Gears */
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .gear-spinning {
+      transform-origin: center;
+      transform-box: fill-box;
+      animation: spinSlow 8s linear infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100">
+
+  <!-- TOP COMMAND HEADER -->
+  <header class="bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-50">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 font-mono-code font-bold text-lg shadow-inner">
+        3D
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">AUDIT COMMAND CENTER</h1>
+          <span class="hidden sm:inline-block text-[10px] font-mono-code uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">Arens Ch. 14</span>
+        </div>
+        <p class="text-xs text-slate-400 font-mono-code">Klien: PT Cipta Medika Sejahtera (TA 2023)</p>
+      </div>
+    </div>
+
+    <!-- Global Progress & Actions -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <!-- Progress Pill -->
+      <div class="hidden md:flex items-center gap-2.5 bg-slate-800/80 border border-slate-700 px-3 py-1.5 rounded-lg">
+        <span class="text-xs text-slate-400">Progres Audit:</span>
+        <div class="w-24 h-2 bg-slate-700 rounded-full overflow-hidden">
+          <div id="global-progress-bar" class="h-full bg-emerald-500 transition-all duration-500" style="width: 20%"></div>
+        </div>
+        <span id="global-progress-text" class="text-xs font-mono-code font-bold text-emerald-400">20%</span>
+      </div>
+
+      <button onclick="resetAllSimulations()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition flex items-center gap-1.5" title="Reset Semua Simulasi">
+        <span>↺</span> <span class="hidden sm:inline">Reset</span>
+      </button>
+
+      <button id="btn-audio-mute" onclick="toggleMute()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition flex items-center gap-1.5">
+        <span id="audio-icon">🔊</span> <span class="hidden sm:inline" id="audio-label">Suara: ON</span>
+      </button>
+
+      <button id="btn-teacher" onclick="toggleTeacherMode()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white shadow-sm transition flex items-center gap-1.5">
+        <span>👨‍🏫</span> <span id="teacher-label">Mode Presentasi</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- EXECUTIVE AUDIT TELEMETRY RIBBON (KPIs) -->
+  <section class="kpi-ribbon bg-slate-900/60 border-b border-slate-800/80 px-4 py-2.5">
+    <div class="max-w-[1600px] mx-auto grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <!-- KPI 1: Materiality -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between">
+        <div>
+          <div class="text-[11px] text-slate-400 uppercase font-semibold tracking-wider">Toleransi Salah Saji (TE)</div>
+          <div id="kpi-te-val" class="text-sm sm:text-base font-mono-code font-bold text-amber-400 mt-0.5">Rp 162.975.000</div>
+        </div>
+        <span id="kpi-te-badge" class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">PM: 271,6Jt</span>
+      </div>
+
+      <!-- KPI 2: Detected Misstatement -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between">
+        <div>
+          <div class="text-[11px] text-slate-400 uppercase font-semibold tracking-wider">Salah Saji Terdeteksi</div>
+          <div id="kpi-misstatement-val" class="text-sm sm:text-base font-mono-code font-bold text-rose-400 mt-0.5">Rp 8.350.000.000</div>
+        </div>
+        <span id="kpi-misstatement-badge" class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30">PERVASIF</span>
+      </div>
+
+      <!-- KPI 3: Debt Covenant Status -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between">
+        <div>
+          <div class="text-[11px] text-slate-400 uppercase font-semibold tracking-wider">Covenant Bank (Rp45M)</div>
+          <div id="kpi-covenant-val" class="text-sm sm:text-base font-mono-code font-bold text-rose-400 mt-0.5">WANPRESTASI</div>
+        </div>
+        <span id="kpi-covenant-badge" class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30">CR: 1.52x</span>
+      </div>
+
+      <!-- KPI 4: Audit Opinion Draft -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between">
+        <div>
+          <div class="text-[11px] text-slate-400 uppercase font-semibold tracking-wider">Rekomendasi Opini</div>
+          <div id="kpi-opinion-val" class="text-sm sm:text-base font-mono-code font-bold text-slate-300 mt-0.5">BELUM DITETAPKAN</div>
+        </div>
+        <span id="kpi-opinion-badge" class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">SA 705</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN WORKSPACE: SIDEBAR + 3D POP-UP BOOK STAGE -->
+  <div class="flex-1 flex flex-col lg:flex-row max-w-[1600px] w-full mx-auto overflow-hidden">
+
+    <!-- LEFT SIDEBAR: CHAPTER NAVIGATION & AUDIT WORKPAPER LOG -->
+    <aside class="sidebar-panel w-full lg:w-80 bg-slate-900/90 border-b lg:border-b-0 lg:border-r border-slate-800 p-4 flex flex-col gap-4 shrink-0 overflow-y-auto">
+      
+      <!-- Chapter Navigator -->
+      <div>
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Daftar Bab Buku 3D</h2>
+          <span class="text-[11px] font-mono-code text-slate-500">5 Modul</span>
+        </div>
+        <nav class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-1.5" id="chapter-nav-list">
+          <button onclick="showSpread(1)" id="nav-item-1" class="chapter-btn active text-left p-2.5 rounded-xl border transition flex items-start gap-2.5 bg-amber-500/15 border-amber-500/40 text-white">
+            <span class="w-6 h-6 rounded-lg bg-amber-500 text-slate-950 font-mono-code font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">01</span>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold truncate">Titik Tolak &amp; Materialitas</div>
+              <div class="text-[11px] text-slate-400 truncate">Ayakan Salah Saji PM &amp; TE</div>
+            </div>
+          </button>
+
+          <button onclick="showSpread(2)" id="nav-item-2" class="chapter-btn text-left p-2.5 rounded-xl border border-slate-800 bg-slate-900/50 hover:bg-slate-800/80 text-slate-300 transition flex items-start gap-2.5">
+            <span class="w-6 h-6 rounded-lg bg-slate-800 text-slate-300 font-mono-code font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">02</span>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold truncate">Arah Pengujian Transaksi</div>
+              <div class="text-[11px] text-slate-400 truncate">Kereta Uji Vouching vs Tracing</div>
+            </div>
+          </button>
+
+          <button onclick="showSpread(3)" id="nav-item-3" class="chapter-btn text-left p-2.5 rounded-xl border border-slate-800 bg-slate-900/50 hover:bg-slate-800/80 text-slate-300 transition flex items-start gap-2.5">
+            <span class="w-6 h-6 rounded-lg bg-slate-800 text-slate-300 font-mono-code font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">03</span>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold truncate">Pengendalian &amp; Fraud</div>
+              <div class="text-[11px] text-slate-400 truncate">Rotor Three-Way Match &amp; Lapping</div>
+            </div>
+          </button>
+
+          <button onclick="showSpread(4)" id="nav-item-4" class="chapter-btn text-left p-2.5 rounded-xl border border-slate-800 bg-slate-900/50 hover:bg-slate-800/80 text-slate-300 transition flex items-start gap-2.5">
+            <span class="w-6 h-6 rounded-lg bg-slate-800 text-slate-300 font-mono-code font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">04</span>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold truncate">ECL SAK 71 &amp; Covenant</div>
+              <div class="text-[11px] text-slate-400 truncate">Manometer Tekanan Rasio Bank</div>
+            </div>
+          </button>
+
+          <button onclick="showSpread(5)" id="nav-item-5" class="chapter-btn text-left p-2.5 rounded-xl border border-slate-800 bg-slate-900/50 hover:bg-slate-800/80 text-slate-300 transition flex items-start gap-2.5">
+            <span class="w-6 h-6 rounded-lg bg-slate-800 text-slate-300 font-mono-code font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">05</span>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold truncate">Sidang Partner &amp; Opini</div>
+              <div class="text-[11px] text-slate-400 truncate">Evaluasi Akhir SA 705</div>
+            </div>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Live Audit Workpaper Findings (KKP Log) -->
+      <div class="flex-1 flex flex-col bg-slate-950/70 border border-slate-800 rounded-xl p-3 min-h-[180px]">
+        <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-800">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            Kertas Kerja (KKP Log)
+          </span>
+          <span class="text-[10px] font-mono-code text-slate-400">AR-100 s/d 400</span>
+        </div>
+        <div id="kkp-log-list" class="space-y-2 overflow-y-auto text-xs pr-1 flex-1">
+          <div class="p-2 rounded-lg bg-slate-900 border border-slate-800/90">
+            <div class="flex justify-between text-[10px] font-mono-code text-amber-400 mb-0.5">
+              <span>KKP AR-100</span>
+              <span>Materialitas</span>
+            </div>
+            <p class="text-slate-300 text-[11px] leading-snug">TE ditetapkan sebesar <strong>Rp 162,98 Juta</strong> sebagai ambang pengujian rinci.</p>
+          </div>
+          <div class="p-2 rounded-lg bg-slate-900 border border-rose-900/40">
+            <div class="flex justify-between text-[10px] font-mono-code text-rose-400 mb-0.5">
+              <span>KKP AR-200</span>
+              <span>AJE 04 (Fiktif)</span>
+            </div>
+            <p class="text-slate-300 text-[11px] leading-snug">Faktur CV Bio Mandiri Medika <strong>Rp 3,11 M</strong> tanpa bukti pengiriman (BOL).</p>
+          </div>
+          <div class="p-2 rounded-lg bg-slate-900 border border-rose-900/40">
+            <div class="flex justify-between text-[10px] font-mono-code text-rose-400 mb-0.5">
+              <span>KKP AR-300</span>
+              <span>Lapping Kasir</span>
+            </div>
+            <p class="text-slate-300 text-[11px] leading-snug">Nota kredit fiktif CM-23-088 senilai <strong>Rp 350 Juta</strong> menutupi penggelapan kas.</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER STAGE: 3D LIVING POP-UP BOOK -->
+    <main class="book-stage flex-1 p-3 sm:p-6 flex flex-col items-center justify-between">
+      
+      <!-- 3D Book Container -->
+      <div class="book my-auto" id="the-book">
+
+        <!-- ================= SPREAD 1: Riddle & The Sales Mystery ================= -->
+        <div class="spread active" id="spread-1">
+          <div class="page left">
+            <div class="font-mono-code text-xs font-bold uppercase tracking-wider text-sky-700 mb-1">Bab 1 &middot; Titik Tolak Audit</div>
+            <h2 class="font-serif-book text-xl sm:text-2xl font-bold text-slate-900 leading-snug mb-3">
+              Misteri Lonjakan Penjualan Akhir Tahun PT CMS
+            </h2>
+            <p class="font-serif-book text-sm text-slate-700 leading-relaxed mb-3">
+              PT Cipta Medika Sejahtera membukukan lonjakan pendapatan drastis pada minggu terakhir Desember 2023. Namun, arus kas operasional menipis dan bank menagih kewajiban utang.
+            </p>
+            <div class="bg-[#eae0cb] border-l-4 border-sky-700 p-3 rounded-r-md font-mono-code text-xs text-slate-800 mb-3">
+              <div class="font-bold mb-1">Persamaan Materialitas:</div>
+              <div>Planning Materiality (PM) = 5% &times; EBT = Rp 271.625.000</div>
+              <div>Performance Materiality (TE) = 60% &times; PM = Rp 162.975.000</div>
+            </div>
+            <p class="font-serif-book text-sm text-slate-700 leading-relaxed">
+              Apakah angka penjualan di neraca mencerminkan pengiriman riil alat kesehatan atau sekadar kesepakatan di atas kertas demi target direksi?
+            </p>
+
+            <!-- Flap Reveal -->
+            <div class="flap-container" onclick="toggleFlap(this)">
+              <div class="p-2.5 text-xs font-semibold flex justify-between items-center text-amber-950">
+                <span>💡 Klik untuk Buka Miskonsepsi: Pendapatan vs Kas</span>
+                <span class="flap-chevron transition-transform duration-200">▼</span>
+              </div>
+              <div class="flap-body p-3 text-xs leading-relaxed text-rose-700">
+                <strong>Kebenaran Audit:</strong> Pengakuan piutang tidak menjamin kepastian kas! Jika syarat penjualan adalah <em>FOB Destination</em>, barang yang masih di perjalanan sebelum 31 Des <strong>haram</strong> diakui sebagai pendapatan (Arens et al., 2023).
+              </div>
+            </div>
+
+            <div class="sticky-note">
+              <strong class="block mb-0.5">📌 Catatan Lapangan (Lead Auditor):</strong>
+              Periksa faktur CV Bio Mandiri Medika senilai Rp3,11 Miliar. Tidak ada tanda tangan gudang pada Surat Jalan!
+            </div>
+          </div>
+
+          <div class="page right">
+            <div class="font-mono-code text-xs font-bold uppercase tracking-wider text-amber-700 mb-2">Lab Model 3D &middot; Filter Materialitas</div>
+            <div class="lab-surface">
+              <div class="popup-card">
+                <div class="flex items-center justify-between mb-2">
+                  <h3 class="text-sm font-bold text-slate-800">Saringan Ayakan Salah Saji (Audit Sieve Rig)</h3>
+                  <span id="sieve-status-pill" class="text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">MODE STANDAR</span>
+                </div>
+
+                <!-- Interactive SVG Sieve Rig -->
+                <div class="flex-1 flex items-center justify-center bg-slate-50 rounded-lg border border-slate-200/80 p-2 my-1">
+                  <svg class="w-full max-w-[360px] h-auto" viewBox="0 0 360 220">
+                    <!-- Hopper Header -->
+                    <rect x="30" y="15" width="300" height="26" rx="5" fill="#1e293b" />
+                    <text x="180" y="32" fill="#f8fafc" font-size="10" font-family="monospace" font-weight="bold" text-anchor="middle">POPULASI TRANSAKSI PENJUALAN (Rp 48,5 M)</text>
+
+                    <!-- Funnel Streams -->
+                    <path d="M 90 41 L 110 85 M 180 41 L 180 135 M 270 41 L 250 185" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="3 3" />
+
+                    <!-- Mesh Saringan PM -->
+                    <line id="line-pm" x1="45" y1="88" x2="265" y2="88" stroke="#d97706" stroke-width="4" stroke-dasharray="8 4" />
+                    <text x="272" y="91" fill="#b45309" font-size="9" font-family="monospace" font-weight="bold">PM (271,6Jt)</text>
+
+                    <!-- Mesh Saringan TE -->
+                    <line id="line-te" x1="45" y1="140" x2="265" y2="140" stroke="#dc2626" stroke-width="4" stroke-dasharray="4 2" />
+                    <text id="svg-te-label" x="272" y="143" fill="#dc2626" font-size="9" font-family="monospace" font-weight="bold">TE (163,0Jt)</text>
+
+                    <!-- Partikel Salah Saji -->
+                    <g>
+                      <circle id="particle-sum" cx="105" cy="65" r="8" fill="#64748b" />
+                      <text x="105" y="52" font-size="8" fill="#475569" font-family="monospace" text-anchor="middle">Trivial (Rp12Jt)</text>
+                    </g>
+                    <g>
+                      <circle id="particle-te" cx="165" cy="118" r="14" fill="#f59e0b" />
+                      <text x="165" y="100" font-size="8" fill="#b45309" font-family="monospace" font-weight="bold" text-anchor="middle">Cut-off (Rp210Jt)</text>
+                    </g>
+                    <g>
+                      <circle id="particle-pm" cx="220" cy="180" r="22" fill="#dc2626" />
+                      <text x="220" y="183" font-size="8" fill="#ffffff" font-family="monospace" font-weight="bold" text-anchor="middle">Fiktif 3,1M</text>
+                    </g>
+                  </svg>
+                </div>
+
+                <!-- Controls -->
+                <div class="mt-2 bg-[#f7f2e4] p-3 rounded-lg border border-[#e2d5bd] space-y-2.5">
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                    <label for="mat-slider" class="font-semibold text-slate-700">Geser Ambang Toleransi (TE):</label>
+                    <input type="range" min="50" max="350" value="163" id="mat-slider" oninput="updateSieve(this.value)" class="w-full sm:w-48 accent-sky-700 cursor-pointer">
+                  </div>
+                  <div class="flex items-center justify-between bg-slate-900 text-slate-100 px-3 py-2 rounded-md font-mono-code text-xs">
+                    <span>Toleransi Aktif (TE):</span>
+                    <span id="mat-val" class="text-amber-400 font-bold">Rp 162.975.000</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= SPREAD 2: Direction of Tests (Arens Fig 14-4) ================= -->
+        <div class="spread" id="spread-2">
+          <div class="page left">
+            <div class="font-mono-code text-xs font-bold uppercase tracking-wider text-sky-700 mb-1">Bab 2 &middot; Arah Pengujian Transaksi</div>
+            <h2 class="font-serif-book text-xl sm:text-2xl font-bold text-slate-900 leading-snug mb-3">
+              Vouching vs. Tracing (Arens Chapter 14)
+            </h2>
+            <p class="font-serif-book text-sm text-slate-700 leading-relaxed mb-3">
+              Auditor tidak memeriksa dokumen secara acak. Arah langkah penelusuran menentukan asersi manajemen apa yang sedang diverifikasi secara yuridis dan substantif.
+            </p>
+            <div class="bg-[#eae0cb] border-l-4 border-sky-700 p-3 rounded-r-md font-mono-code text-xs text-slate-800 mb-3 space-y-1">
+              <div class="font-bold">Asersi Tujuan Audit:</div>
+              <div>Jurnal &rarr; Dokumen Fisik = <strong>Keterjadian (Occurrence)</strong></div>
+              <div>Dokumen Fisik &rarr; Jurnal = <strong>Kelengkapan (Completeness)</strong></div>
+            </div>
+            <p class="font-serif-book text-sm text-slate-700 leading-relaxed">
+              Kesalahan memahami arah uji menyebabkan kegagalan mendeteksi transaksi fiktif (<em>overstatement</em>) atau penjualan tercecer (<em>understatement</em>).
+            </p>
+            <div class="sticky-note">
+              <strong class="block mb-0.5">📌 Kaidah Arens:</strong>
+              Mulai dari Jurnal untuk menguji apakah piutang benar-benar ada. Mulai dari Surat Jalan untuk menguji apakah ada barang terkirim yang sengaja disembunyikan.
+            </div>
+          </div>
+
+          <div class="page right">
+            <div class="font-mono-code text-xs font-bold uppercase tracking-wider text-amber-700 mb-2">Lab Model 3D &middot; Kereta Uji Dwiarah</div>
+            <div class="lab-surface">
+              <div class="popup-card">
+                <div class="flex items-center justify-between mb-2">
+                  <h3 class="text-sm font-bold text-slate-800">Dual-Direction Inspection Carriage</h3>
+                  <span id="dir-badge" class="text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold">VOUCHING MODE</span>
+                </div>
+
+                <div class="flex-1 flex items-center justify-center bg-slate-50 rounded-lg border border-slate-200/80 p-2 my-1">
+                  <svg class="w-full max-w-[380px] h-auto" viewBox="0 0 380 210">
+                    <!-- Rel Lintasan -->
+                    <line x1="55" y1="105" x2="325" y2="105" stroke="#cbd5e1" stroke-width="10" stroke-linecap="round"/>
+                    <line id="active-track" x1="95" y1="105" x2="285" y2="105" stroke="#0284c7" stroke-width="4" stroke-dasharray="6 4"/>
+
+                    <!-- Stasiun Kiri: Dokumen Sumber -->
+                    <rect x="20" y="65" width="80" height="80" rx="8" fill="#ffffff" stroke="#334155" stroke-width="2.5" />
+                    <text x="60" y="98" font-size="9" font-family="monospace" font-weight="bold" fill="#0f172a" text-anchor="middle">SURAT JALAN</text>
+                    <text x="60" y="112" font-size="8" fill="#64748b" font-family="monospace" text-anchor="middle">(Dokumen BOL)</text>
+                    <text x="60" y="128" font-size="7" fill="#16a34a" font-family="monospace" font-weight="bold" text-anchor="middle">START TRACING</text>
+
+                    <!-- Stasiun Kanan: Jurnal Penjualan -->
+                    <rect x="280" y="65" width="80" height="80" rx="8" fill="#ffffff" stroke="#334155" stroke-width="2.5" />
+                    <text x="320" y="98" font-size="9" font-family="monospace" font-weight="bold" fill="#0f172a" text-anchor="middle">JURNAL AR</text>
+                    <text x="320" y="112" font-size="8" fill="#64748b" font-family="monospace" text-anchor="middle">(Buku Besar)</text>
+                    <text x="320" y="128" font-size="7" fill="#0284c7" font-family="monospace" font-weight="bold" text-anchor="middle">START VOUCHING</text>
+
+                    <!-- Kereta Inspeksi Bergerak -->
+                    <g id="gantry-ch2" transform="translate(230, 105)" style="transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);">
+                      <rect x="-32" y="-22" width="64" height="44" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-width="2" />
+                      <circle cx="0" cy="0" r="6" fill="#38bdf8" />
+                      <polygon id="dir-arrow-left" points="-42,0 -30,-8 -30,8" fill="#0284c7" opacity="1"/>
+                      <polygon id="dir-arrow-right" points="42,0 30,-8 30,8" fill="#16a34a" opacity="0.2"/>
+                    </g>
+
+                    <!-- Caption Bawah -->
+                    <text id="svg-dir-desc" x="190" y="180" font-size="9" font-family="monospace" fill="#334155" text-anchor="middle">
+                      Menelusuri mundur: Jurnal Penjualan &rarr; Surat Jalan Fisik
+                    </text>
+                  </svg>
+                </div>
+
+                <div class="mt-2 bg-[#f7f2e4] p-3 rounded-lg border border-[#e2d5bd] space-y-2.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span class="font-semibold text-slate-700">Pilih Arah Pengujian:</span>
+                    <div class="flex gap-2">
+                      <button id="btn-vouching" class="px-3 py-1.5 rounded-md bg-sky-600 hover:bg-sky-500 text-white font-semibold shadow-sm transition" onclick="setBookDirection('vouching')">
+                        &larr; Vouching (Jurnal ke BOL)
+                      </button>
+                      <button id="btn-tracing" class="px-3 py-1.5 rounded-md bg-slate-700 hover:bg-emerald-600 text-white font-semibold shadow-sm transition" onclick="setBookDirection('tracing')">
+                        Tracing (BOL ke Jurnal) &rarr;
+                      </button>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between bg-slate-900 text-slate-100 px-3 py-2 rounded-md font-mono-code text-xs">
+                    <span>Asersi Teruji:</span>
+                    <span id="assertion-text" class="text-sky-400 font-bold">OCCURRENCE (Keterjadian)</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= SPREAD 3: The Three-Way Match & Fraud ================= -->
+        <div class="spread" id="spread-3">
+          <div class="page left">
+            <div class="font-mono-code text-xs font-bold uppercase tracking-wider text-sky-700 mb-1">Bab 3 &middot; Kerusakan Pengendalian Intern</div>
+            <h2 class="font-serif-book text-xl sm:text-2xl font-bold text-slate-900 leading-snug mb-3">
+              Bypass Otorisasi &amp; Skema Lapping Kasir
+            </h2>
+            <p class="font-serif-book text-sm text-slate-700 leading-relaxed mb-3">
+              Pemisahan tugas (<em>segregation of duties</em>) adalah fondasi pencegahan kecurangan. Di PT CMS, kasir merangkap pencatat buku pembantu piutang.
+            </p>
+            <div class="bg-[#eae0cb] border-l-4 border-rose-700 p-3 rounded-r-md font-mono-code text-xs text-slate-800 mb-3 space-y-1">
+              <div class="font-bold text-rose-800">Temuan KKP AR-200 &amp; AR-300:</div>
+              <div>Faktur Fiktif (Bio Mandiri) = Rp 3.108.000.000</div>
+              <div>Retur Fiktif Kasir (CM-23-088) = Rp 350.000.000</div>
+            </div>
+            <p class="font-serif-book text-sm text-slate-700 leading-relaxed">
+              Ketika kasir menerima pelunasan tunai dari CV Sumber Medika, uang tersebut diambil pribadi, lalu piutang dihapus menggunakan Nota Kredit palsu.
+            </p>
+            <div class="sticky-note">
+              <strong class="block mb-0.5">📌 Trik Lapping:</strong>
+              Mencuri uang pelanggan A, lalu menutupinya dengan uang pembayaran pelanggan B berikutnya secara berputar tanpa henti.
+            </div>
+          </div>
+
+          <div class="page right">
+            <div class="font-mono-code text-xs font-bold uppercase tracking-wider text-amber-700 mb-2">Lab Model 3D &middot; Geneva Rotor &amp; Siphon</div>
+            <div class="lab-surface">
+              <div class="popup-card">
+                <div class="flex items-center justify-between mb-2">
+                  <h3 class="text-sm font-bold text-slate-800">Simulasi Interlocking Rotor Three-Way Match</h3>
+                  <span id="rotor-badge" class="text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold">ANOMALI BOL</span>
+                </div>
+
+                <div class="flex-1 flex items-center justify-center bg-slate-50 rounded-lg border border-slate-200/80 p-2 my-1">
+                  <svg class="w-full max-w-[360px] h-auto" viewBox="0 0 360 205">
+                    <!-- Status Header -->
+                    <text x="180" y="24" font-size="10" font-family="monospace" font-weight="bold" fill="#dc2626" text-anchor="middle" id="gear-status">
+                      ROTOR TERKUNCI (SURAT JALAN / BOL HILANG)
+                    </text>
+
+                    <!-- Gear 1: Sales Order -->
+                    <g id="gear-so">
+                      <circle cx="85" cy="95" r="44" fill="#f1f5f9" stroke="#334155" stroke-width="3.5" stroke-dasharray="10 5" />
+                      <circle cx="85" cy="95" r="28" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
+                      <text x="85" y="93" font-size="8" font-family="monospace" font-weight="bold" fill="#0f172a" text-anchor="middle">SALES</text>
+                      <text x="85" y="103" font-size="8" font-family="monospace" font-weight="bold" fill="#0f172a" text-anchor="middle">ORDER</text>
+                    </g>
+
+                    <!-- Gear 2: Delivery BOL -->
+                    <g id="gear-bol">
+                      <circle cx="180" cy="142" r="44" fill="#f1f5f9" stroke="#dc2626" stroke-width="3.5" stroke-dasharray="6 6" />
+                      <circle cx="180" cy="142" r="28" fill="#ffffff" stroke="#fca5a5" stroke-width="1.5" />
+                      <text x="180" y="140" font-size="8" font-family="monospace" font-weight="bold" fill="#dc2626" text-anchor="middle">DELIVERY</text>
+                      <text x="180" y="150" font-size="8" font-family="monospace" font-weight="bold" fill="#dc2626" text-anchor="middle">BOL (?)</text>
+                    </g>
+
+                    <!-- Gear 3: Invoice -->
+                    <g id="gear-inv-group">
+                      <circle id="gear-invoice" cx="275" cy="95" r="44" fill="#fef2f2" stroke="#dc2626" stroke-width="3.5" stroke-dasharray="10 5" />
+                      <circle cx="275" cy="95" r="28" fill="#ffffff" stroke="#fca5a5" stroke-width="1.5" />
+                      <text x="275" y="93" font-size="8" font-family="monospace" font-weight="bold" fill="#dc2626" text-anchor="middle">SALES</text>
+                      <text x="275" y="103" font-size="8" font-family="monospace" font-weight="bold" fill="#dc2626" text-anchor="middle">INVOICE</text>
+                    </g>
+
+                    <!-- Pasak Pengunci / Jamming Bar -->
+                    <g id="jam-line">
+                      <line x1="215" y1="125" x2="245" y2="108" stroke="#dc2626" stroke-width="7" stroke-linecap="round" />
+                      <circle cx="230" cy="116" r="6" fill="#fef08a" stroke="#dc2626" stroke-width="2" />
+                    </g>
+                  </svg>
+                </div>
+
+                <div class="mt-2 bg-[#f7f2e4] p-3 rounded-lg border border-[#e2d5bd] space-y-2.5">
+                  <div class="flex items-center justify-between gap-2 text-xs">
+                    <span class="font-semibold text-slate-700">Simulasi Kelengkapan Dokumen:</span>
+                    <button class="px-3 py-1.5 rounded-md bg-rose-600 hover:bg-rose-500 text-white font-semibold shadow-sm transition" id="btn-toggle-bol" onclick="toggleBOL()">
+                      Sertakan BOL Valid (Uji Kontrol)
+                    </button>
+                  </div>
+                  <div class="flex items-center justify-between bg-slate-900 text-slate-100 px-3 py-2 rounded-md font-mono-code text-xs">
+                    <span>Hasil Verifikasi:</span>
+                    <span id="match-status" class="text-rose-400 font-bold">GAGAL MATCHING (AJE 04 DIAJUKAN)</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= SPREAD 4: ECL SAK 71 & Debt Covenant ================= -->
+        <div class="spread" id="spread-4">
+          <div class="page left">
+            <div class="font-mono-code text-xs font-bold uppercase tracking-wider text-sky-700 mb-1">Bab 4 &middot; Penilaian Piutang &amp; Kelangsungan Usaha</div>
+            <h2 class="font-serif-book text-xl sm:text-2xl font-bold text-slate-900 leading-snug mb-3">
+              Kekurangan Cadangan ECL &amp; Default Bank
+            </h2>
+            <p class="font-serif-book text-sm text-slate-700 leading-relaxed mb-3">
+              Piutang RS Mitra Husada senilai Rp2,1 Miliar menunggak parah. Klien hanya mencadangkan Rp250 juta, melanggar prinsip <em>Expected Credit Loss</em> (SAK 71 / IFRS 9).
+            </p>
+            <div class="bg-[#eae0cb] border-l-4 border-rose-700 p-3 rounded-r-md font-mono-code text-xs text-slate-800 mb-3 space-y-1">
+              <div class="font-bold">Dampak Debt Covenant Bank Mega Artha (Rp45 M):</div>
+              <div>Batas Minimal EBT = Rp 8.000.000.000 (Aktual: Rp 1,62 M)</div>
+              <div>Batas Minimal Current Ratio = 1,75x (Aktual: 1,52x)</div>
+            </div>
+            <p class="font-serif-book text-sm text-slate-700 leading-relaxed">
+              Beban salah saji kumulatif sebesar Rp8,35 Miliar menyebabkan seluruh batasan perjanjian utang bank jebol seketika.
+            </p>
+            <div class="sticky-note">
+              <strong class="block mb-0.5">📌 Dampak Fatal (SA 570):</strong>
+              Bank berhak menagih seluruh kredit Rp45 Miliar seketika (<em>acceleration clause</em>). Perusahaan terancam insolven!
+            </div>
+          </div>
+
+          <div class="page right">
+            <div class="font-mono-code text-xs font-bold uppercase tracking-wider text-amber-700 mb-2">Lab Model 3D &middot; Manometer Covenant</div>
+            <div class="lab-surface">
+              <div class="popup-card">
+                <div class="flex items-center justify-between mb-2">
+                  <h3 class="text-sm font-bold text-slate-800">Manometer Tekanan Finansial &amp; Debt Covenant</h3>
+                  <span id="cov-badge" class="text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold">BREACH DETECTED</span>
+                </div>
+
+                <div class="flex-1 flex items-center justify-center bg-slate-50 rounded-lg border border-slate-200/80 p-2 my-1">
+                  <svg class="w-full max-w-[360px] h-auto" viewBox="0 0 360 215">
+                    <!-- Alarm Banner -->
+                    <rect id="alarm-box" x="75" y="12" width="210" height="24" rx="5" fill="#dc2626" />
+                    <text id="alarm-text" x="180" y="28" fill="#ffffff" font-size="9.5" font-family="monospace" font-weight="bold" text-anchor="middle">
+                      DEFAULT: KREDIT BANK JATUH TEMPO
+                    </text>
+
+                    <!-- Dial 1: EBT -->
+                    <g transform="translate(105, 118)">
+                      <circle cx="0" cy="0" r="60" fill="#0f172a" stroke="#334155" stroke-width="4" />
+                      <!-- Red Zone -->
+                      <path d="M -42 0 A 42 42 0 0 1 0 -42" fill="none" stroke="#dc2626" stroke-width="7" />
+                      <!-- Green Zone -->
+                      <path d="M 0 -42 A 42 42 0 0 1 42 0" fill="none" stroke="#16a34a" stroke-width="7" />
+                      <!-- Needle -->
+                      <line id="ebt-hand" x1="0" y1="0" x2="-30" y2="-18" stroke="#f8fafc" stroke-width="3.5" stroke-linecap="round" style="transition: all 0.3s ease;" />
+                      <circle cx="0" cy="0" r="5" fill="#f59e0b" />
+                      <text id="ebt-svg-val" x="0" y="34" fill="#fca5a5" font-size="8.5" font-family="monospace" font-weight="bold" text-anchor="middle">EBT: Rp 1,62 M</text>
+                      <text x="0" y="46" fill="#94a3b8" font-size="7" font-family="monospace" text-anchor="middle">Min: Rp 8,00 M</text>
+                    </g>
+
+                    <!-- Dial 2: Current Ratio -->
+                    <g transform="translate(255, 118)">
+                      <circle cx="0" cy="0" r="60" fill="#0f172a" stroke="#334155" stroke-width="4" />
+                      <!-- Red Zone -->
+                      <path d="M -42 0 A 42 42 0 0 1 0 -42" fill="none" stroke="#dc2626" stroke-width="7" />
+                      <!-- Green Zone -->
+                      <path d="M 0 -42 A 42 42 0 0 1 42 0" fill="none" stroke="#16a34a" stroke-width="7" />
+                      <!-- Needle -->
+                      <line id="cr-hand" x1="0" y1="0" x2="-24" y2="-26" stroke="#f8fafc" stroke-width="3.5" stroke-linecap="round" style="transition: all 0.3s ease;" />
+                      <circle cx="0" cy="0" r="5" fill="#f59e0b" />
+                      <text id="cr-svg-val" x="0" y="34" fill="#fca5a5" font-size="8.5" font-family="monospace" font-weight="bold" text-anchor="middle">CR: 1,52x</text>
+                      <text x="0" y="46" fill="#94a3b8" font-size="7" font-family="monospace" text-anchor="middle">Min: 1,75x</text>
+                    </g>
+                  </svg>
+                </div>
+
+                <div class="mt-2 bg-[#f7f2e4] p-3 rounded-lg border border-[#e2d5bd] space-y-2.5">
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                    <label for="ecl-slider" class="font-semibold text-slate-700">Simulasi Beban Koreksi AJE (Rp Jt):</label>
+                    <input type="range" min="0" max="839" value="839" id="ecl-slider" oninput="updateEclImpact(this.value)" class="w-full sm:w-44 accent-rose-600 cursor-pointer">
+                  </div>
+                  <div class="flex items-center justify-between bg-slate-900 text-slate-100 px-3 py-2 rounded-md font-mono-code text-xs">
+                    <span>Status Kepatuhan Bank:</span>
+                    <span id="cov-summary" class="text-rose-400 font-bold">WANPRESTASI (DEFAULT)</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= SPREAD 5: Challenge Mode / Audit Opinion ================= -->
+        <div class="spread" id="spread-5">
+          <div class="page left">
+            <div class="font-mono-code text-xs font-bold uppercase tracking-wider text-sky-700 mb-1">Bab 5 &middot; Tantangan Auditor</div>
+            <h2 class="font-serif-book text-xl sm:text-2xl font-bold text-slate-900 leading-snug mb-3">
+              Evaluasi Akhir: Rumuskan Opini Auditor!
+            </h2>
+            <p class="font-serif-book text-sm text-slate-700 leading-relaxed mb-3">
+              Anda adalah Partner Penandatangan KKP PT CMS. Manajemen menolak mencatat jurnal penyesuaian fiktif dan wanprestasi bank telah nyata di depan mata.
+            </p>
+            <div class="bg-[#eae0cb] border-l-4 border-sky-700 p-3 rounded-r-md font-mono-code text-xs text-slate-800 mb-3 space-y-1">
+              <div class="font-bold">Standar Audit (SA 700 / SA 705 / SA 570):</div>
+              <div>Salah Saji Material &amp; Pervasif + Ditolak = <strong>ADVERSE</strong></div>
+              <div>Salah Saji Disetujui + Going Concern = <strong>WTP-EoM</strong></div>
+            </div>
+            <p class="font-serif-book text-sm text-slate-700 leading-relaxed">
+              Pilihlah tindakan profesional yang tepat untuk menjaga independensi profesi akuntan publik serta melindungi pengguna laporan keuangan.
+            </p>
+            <div class="sticky-note">
+              <strong class="block mb-0.5">📌 Integritas Profesi:</strong>
+              Jangan pernah tunduk pada tekanan manajemen klien untuk memuluskan perpanjangan kredit perbankan!
+            </div>
+          </div>
+
+          <div class="page right">
+            <div class="font-mono-code text-xs font-bold uppercase tracking-wider text-amber-700 mb-2">Evaluasi Kuis &middot; Ruang Sidang Partner</div>
+            <div class="lab-surface">
+              <div class="popup-card" id="quiz-card">
+                <div class="flex items-center justify-between mb-2">
+                  <h3 class="text-sm font-bold text-slate-800">Studi Kasus Penentuan Opini</h3>
+                  <span class="text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-bold">FINAL DECISION</span>
+                </div>
+
+                <p class="text-xs text-slate-600 leading-relaxed mb-3 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                  Jika manajemen PT CMS <strong>menolak</strong> melakukan penyesuaian atas AJE 01 s.d. AJE 07 (total salah saji <strong>Rp8,35 Miliar</strong> yang berdampak pervasif pada pos pendapatan, piutang, dan ekuitas), opini apa yang wajib Anda terbitkan?
+                </p>
+
+                <div class="flex flex-col gap-2" id="quiz-options">
+                  <button class="quiz-opt-btn w-full text-left p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-medium transition border border-slate-700 flex items-center gap-2.5" onclick="submitQuiz(1, this)">
+                    <span class="w-5 h-5 rounded bg-slate-700 flex items-center justify-center font-mono-code font-bold text-[11px] shrink-0">A</span>
+                    <span>Wajar Tanpa Pengecualian murni (Unqualified Clean Opinion)</span>
+                  </button>
+                  <button class="quiz-opt-btn w-full text-left p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-medium transition border border-slate-700 flex items-center gap-2.5" onclick="submitQuiz(2, this)">
+                    <span class="w-5 h-5 rounded bg-slate-700 flex items-center justify-center font-mono-code font-bold text-[11px] shrink-0">B</span>
+                    <span>Opini Wajar Dengan Pengecualian (Qualified Opinion)</span>
+                  </button>
+                  <button class="quiz-opt-btn w-full text-left p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-medium transition border border-slate-700 flex items-center gap-2.5" onclick="submitQuiz(3, this)">
+                    <span class="w-5 h-5 rounded bg-slate-700 flex items-center justify-center font-mono-code font-bold text-[11px] shrink-0">C</span>
+                    <span>Opini Tidak Wajar (Adverse Opinion)</span>
+                  </button>
+                  <button class="quiz-opt-btn w-full text-left p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-medium transition border border-slate-700 flex items-center gap-2.5" onclick="submitQuiz(4, this)">
+                    <span class="w-5 h-5 rounded bg-slate-700 flex items-center justify-center font-mono-code font-bold text-[11px] shrink-0">D</span>
+                    <span>Tidak Menyatakan Pendapat (Disclaimer of Opinion)</span>
+                  </button>
+                </div>
+
+                <div id="quiz-feedback" class="mt-3 hidden p-3 rounded-lg text-xs leading-relaxed"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- BOTTOM BOOK PAGE TURNER & DOT INDICATOR -->
+      <div class="mt-4 mb-1 flex items-center gap-4 bg-slate-900/90 backdrop-blur-md px-5 py-2 rounded-full border border-slate-700/80 shadow-2xl z-30">
+        <button onclick="prevSpread()" id="btn-prev" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-300 hover:bg-slate-800 hover:text-white disabled:opacity-30 transition" title="Halaman Sebelumnya (Panah Kiri)">
+          &larr;
+        </button>
+
+        <div class="flex items-center gap-2">
+          <button onclick="showSpread(1)" id="dot-1" class="w-2.5 h-2.5 rounded-full bg-amber-400 transition-all"></button>
+          <button onclick="showSpread(2)" id="dot-2" class="w-2.5 h-2.5 rounded-full bg-slate-600 hover:bg-slate-400 transition-all"></button>
+          <button onclick="showSpread(3)" id="dot-3" class="w-2.5 h-2.5 rounded-full bg-slate-600 hover:bg-slate-400 transition-all"></button>
+          <button onclick="showSpread(4)" id="dot-4" class="w-2.5 h-2.5 rounded-full bg-slate-600 hover:bg-slate-400 transition-all"></button>
+          <button onclick="showSpread(5)" id="dot-5" class="w-2.5 h-2.5 rounded-full bg-slate-600 hover:bg-slate-400 transition-all"></button>
+        </div>
+
+        <div class="font-mono-code text-xs font-semibold text-slate-300 min-w-[76px] text-center" id="spread-counter">
+          BAB 1 / 5
+        </div>
+
+        <button onclick="nextSpread()" id="btn-next" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-300 hover:bg-slate-800 hover:text-white disabled:opacity-30 transition" title="Halaman Selanjutnya (Panah Kanan)">
+          &rarr;
+        </button>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- INTERACTIVE ENGINE & AUDIO SYNTHESIS -->
+  <script>
+    let currentSpread = 1;
+    const totalSpreads = 5;
+    const visitedSpreads = new Set([1]);
+    let audioMuted = false;
+    let audioCtx = null;
+
+    // Web Audio Synthesizer: Soft Paper Rustle Flip
+    function playFlipSound() {
+      if (audioMuted) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        const bufferSize = audioCtx.sampleRate * 0.16;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 1150;
+        filter.Q.value = 0.85;
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.16);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        noise.start();
+      } catch (e) {
+        console.warn('Audio synthesis bypassed:', e);
+      }
+    }
+
+    function toggleMute() {
+      audioMuted = !audioMuted;
+      document.getElementById('audio-icon').innerText = audioMuted ? '🔇' : '🔊';
+      document.getElementById('audio-label').innerText = audioMuted ? 'Suara: OFF' : 'Suara: ON';
+    }
+
+    function toggleTeacherMode() {
+      document.body.classList.toggle('teacher-mode');
+      const isTeacher = document.body.classList.contains('teacher-mode');
+      document.getElementById('teacher-label').innerText = isTeacher ? 'Mode Dasbor' : 'Mode Presentasi';
+    }
+
+    function updateProgress() {
+      const pct = Math.round((visitedSpreads.size / totalSpreads) * 100);
+      document.getElementById('global-progress-bar').style.width = `${pct}%`;
+      document.getElementById('global-progress-text').innerText = `${pct}%`;
+    }
+
+    function showSpread(index) {
+      if (index < 1 || index > totalSpreads) return;
+      
+      // Update Spreads
+      document.querySelectorAll('.spread').forEach((el, idx) => {
+        el.classList.toggle('active', idx + 1 === index);
+      });
+
+      // Update Sidebar Navigation Buttons
+      for (let i = 1; i <= totalSpreads; i++) {
+        const navBtn = document.getElementById(`nav-item-${i}`);
+        const badge = navBtn.querySelector('span');
+        const dot = document.getElementById(`dot-${i}`);
+
+        if (i === index) {
+          navBtn.className = 'chapter-btn active text-left p-2.5 rounded-xl border transition flex items-start gap-2.5 bg-amber-500/15 border-amber-500/50 text-white shadow-sm';
+          badge.className = 'w-6 h-6 rounded-lg bg-amber-500 text-slate-950 font-mono-code font-bold text-xs flex items-center justify-center shrink-0 mt-0.5';
+          dot.className = 'w-5 h-2.5 rounded-full bg-amber-400 transition-all';
+        } else {
+          navBtn.className = 'chapter-btn text-left p-2.5 rounded-xl border border-slate-800 bg-slate-900/50 hover:bg-slate-800/80 text-slate-300 transition flex items-start gap-2.5';
+          badge.className = visitedSpreads.has(i)
+            ? 'w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-mono-code font-bold text-xs flex items-center justify-center shrink-0 mt-0.5'
+            : 'w-6 h-6 rounded-lg bg-slate-800 text-slate-400 font-mono-code font-bold text-xs flex items-center justify-center shrink-0 mt-0.5';
+          dot.className = visitedSpreads.has(i)
+            ? 'w-2.5 h-2.5 rounded-full bg-emerald-500 transition-all'
+            : 'w-2.5 h-2.5 rounded-full bg-slate-600 hover:bg-slate-400 transition-all';
+        }
+      }
+
+      currentSpread = index;
+      visitedSpreads.add(index);
+      updateProgress();
+
+      document.getElementById('spread-counter').innerText = `BAB ${currentSpread} / ${totalSpreads}`;
+      document.getElementById('btn-prev').disabled = (currentSpread === 1);
+      document.getElementById('btn-next').disabled = (currentSpread === totalSpreads);
+      
+      playFlipSound();
+    }
+
+    function nextSpread() {
+      if (currentSpread < totalSpreads) showSpread(currentSpread + 1);
+    }
+
+    function prevSpread() {
+      if (currentSpread > 1) showSpread(currentSpread - 1);
+    }
+
+    // Keyboard Arrow Page Flip
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') nextSpread();
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') prevSpread();
+    });
+
+    // Flap Interaction
+    function toggleFlap(elem) {
+      elem.classList.toggle('open');
+      playFlipSound();
+    }
+
+    // Helper: Append entry to KKP Log
+    function logKKPEvent(code, tag, message, isDanger = false) {
+      const list = document.getElementById('kkp-log-list');
+      const item = document.createElement('div');
+      item.className = isDanger
+        ? 'p-2 rounded-lg bg-slate-900 border border-rose-500/40 animate-pulse'
+        : 'p-2 rounded-lg bg-slate-900 border border-sky-500/40';
+      item.innerHTML = `
+        <div class="flex justify-between text-[10px] font-mono-code ${isDanger ? 'text-rose-400' : 'text-sky-400'} mb-0.5">
+          <span>${code}</span>
+          <span>${tag}</span>
+        </div>
+        <p class="text-slate-200 text-[11px] leading-snug">${message}</p>
+      `;
+      list.prepend(item);
+      setTimeout(() => item.classList.remove('animate-pulse'), 1500);
+    }
+
+    // Interactive Model 1: Sieve Threshold
+    function updateSieve(val) {
+      const numericVal = Number(val);
+      const formatted = 'Rp ' + (numericVal * 1000000).toLocaleString('id-ID');
+      document.getElementById('mat-val').innerText = formatted;
+      document.getElementById('kpi-te-val').innerText = formatted;
+      document.getElementById('svg-te-label').textContent = `TE (${numericVal}Jt)`;
+
+      // Move TE line vertically based on slider (115 to 165)
+      const yPos = 105 + ((numericVal - 50) / 300) * 55;
+      document.getElementById('line-te').setAttribute('y1', yPos);
+      document.getElementById('line-te').setAttribute('y2', yPos);
+      document.getElementById('svg-te-label').setAttribute('y', yPos + 3);
+
+      const pill = document.getElementById('sieve-status-pill');
+      if (numericVal < 120) {
+        pill.innerText = 'SANGAT KETAT';
+        pill.className = 'text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold';
+      } else if (numericVal > 250) {
+        pill.innerText = 'LONGGAR (RISIKO TINGGI)';
+        pill.className = 'text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-slate-200 text-slate-800 font-bold';
+      } else {
+        pill.innerText = 'MODE STANDAR';
+        pill.className = 'text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold';
+      }
+    }
+
+    // Interactive Model 2: Direction of Tests
+    function setBookDirection(dir) {
+      playFlipSound();
+      const gantry = document.getElementById('gantry-ch2');
+      const arrowLeft = document.getElementById('dir-arrow-left');
+      const arrowRight = document.getElementById('dir-arrow-right');
+      const assertText = document.getElementById('assertion-text');
+      const dirBadge = document.getElementById('dir-badge');
+      const desc = document.getElementById('svg-dir-desc');
+      const track = document.getElementById('active-track');
+      const btnV = document.getElementById('btn-vouching');
+      const btnT = document.getElementById('btn-tracing');
+
+      if (dir === 'vouching') {
+        gantry.setAttribute('transform', 'translate(145, 105)');
+        arrowLeft.setAttribute('fill', '#38bdf8');
+        arrowLeft.setAttribute('opacity', '1');
+        arrowRight.setAttribute('opacity', '0.2');
+        track.setAttribute('stroke', '#0284c7');
+        assertText.innerText = 'OCCURRENCE (Keterjadian)';
+        assertText.className = 'text-sky-400 font-bold';
+        dirBadge.innerText = 'VOUCHING MODE';
+        dirBadge.className = 'text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold';
+        desc.textContent = 'Menelusuri mundur: Jurnal Penjualan → Surat Jalan Fisik';
+        btnV.className = 'px-3 py-1.5 rounded-md bg-sky-600 hover:bg-sky-500 text-white font-semibold shadow-sm transition';
+        btnT.className = 'px-3 py-1.5 rounded-md bg-slate-700 hover:bg-emerald-600 text-white font-semibold shadow-sm transition';
+        logKKPEvent('UJI AR-201', 'Vouching', 'Menguji asersi Occurrence dari Jurnal ke BOL.');
+      } else {
+        gantry.setAttribute('transform', 'translate(235, 105)');
+        arrowRight.setAttribute('fill', '#4ade80');
+        arrowRight.setAttribute('opacity', '1');
+        arrowLeft.setAttribute('opacity', '0.2');
+        track.setAttribute('stroke', '#16a34a');
+        assertText.innerText = 'COMPLETENESS (Kelengkapan)';
+        assertText.className = 'text-emerald-400 font-bold';
+        dirBadge.innerText = 'TRACING MODE';
+        dirBadge.className = 'text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold';
+        desc.textContent = 'Menelusuri maju: Surat Jalan Fisik → Jurnal Penjualan';
+        btnT.className = 'px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-semibold shadow-sm transition';
+        btnV.className = 'px-3 py-1.5 rounded-md bg-slate-700 hover:bg-sky-600 text-white font-semibold shadow-sm transition';
+        logKKPEvent('UJI AR-202', 'Tracing', 'Menguji asersi Completeness dari BOL ke Jurnal.');
+      }
+    }
+
+    // Interactive Model 3: Three-Way Match Rotor
+    let bolPresent = false;
+    function toggleBOL() {
+      playFlipSound();
+      bolPresent = !bolPresent;
+      const btn = document.getElementById('btn-toggle-bol');
+      const jam = document.getElementById('jam-line');
+      const gearInv = document.getElementById('gear-invoice');
+      const gearBolCircle = document.querySelector('#gear-bol circle');
+      const textStatus = document.getElementById('gear-status');
+      const matchStatus = document.getElementById('match-status');
+      const rotorBadge = document.getElementById('rotor-badge');
+
+      const gSo = document.getElementById('gear-so');
+      const gBol = document.getElementById('gear-bol');
+      const gInv = document.getElementById('gear-inv-group');
+
+      if (bolPresent) {
+        btn.innerText = 'Simulasikan BOL Hilang (Fiktif)';
+        btn.className = 'px-3 py-1.5 rounded-md bg-slate-700 hover:bg-slate-600 text-white font-semibold shadow-sm transition';
+        jam.style.display = 'none';
+        gearInv.setAttribute('stroke', '#16a34a');
+        gearInv.setAttribute('fill', '#f0fdf4');
+        gearBolCircle.setAttribute('stroke', '#16a34a');
+        textStatus.textContent = 'ROTOR BERPUTAR (THREE-WAY MATCH VALID)';
+        textStatus.setAttribute('fill', '#16a34a');
+        matchStatus.innerText = 'TERVERIFIKASI (TIDAK BUTUH AJE)';
+        matchStatus.className = 'text-emerald-400 font-bold';
+        rotorBadge.innerText = 'MATCHING VALID';
+        rotorBadge.className = 'text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold';
+        gSo.classList.add('gear-spinning');
+        gBol.classList.add('gear-spinning');
+        gInv.classList.add('gear-spinning');
+        logKKPEvent('IC-301', 'Simulasi', 'Simulasi BOL tersedia: Three-Way Match berjalan normal.');
+      } else {
+        btn.innerText = 'Sertakan BOL Valid (Uji Kontrol)';
+        btn.className = 'px-3 py-1.5 rounded-md bg-rose-600 hover:bg-rose-500 text-white font-semibold shadow-sm transition';
+        jam.style.display = 'block';
+        gearInv.setAttribute('stroke', '#dc2626');
+        gearInv.setAttribute('fill', '#fef2f2');
+        gearBolCircle.setAttribute('stroke', '#dc2626');
+        textStatus.textContent = 'ROTOR TERKUNCI (SURAT JALAN / BOL HILANG)';
+        textStatus.setAttribute('fill', '#dc2626');
+        matchStatus.innerText = 'GAGAL MATCHING (AJE 04 DIAJUKAN)';
+        matchStatus.className = 'text-rose-400 font-bold';
+        rotorBadge.innerText = 'ANOMALI BOL';
+        rotorBadge.className = 'text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold';
+        gSo.classList.remove('gear-spinning');
+        gBol.classList.remove('gear-spinning');
+        gInv.classList.remove('gear-spinning');
+        logKKPEvent('KKP AR-200', 'Temuan Kritis', 'BOL hilang pada faktur Rp 3,11 M — Rotor terkunci!', true);
+      }
+    }
+
+    // Interactive Model 4: ECL SAK 71 Slider
+    function updateEclImpact(val) {
+      const num = Number(val);
+      const ebtHand = document.getElementById('ebt-hand');
+      const crHand = document.getElementById('cr-hand');
+      const covSummary = document.getElementById('cov-summary');
+      const covBadge = document.getElementById('cov-badge');
+      const alarmBox = document.getElementById('alarm-box');
+      const alarmText = document.getElementById('alarm-text');
+      const ebtSvg = document.getElementById('ebt-svg-val');
+      const crSvg = document.getElementById('cr-svg-val');
+
+      // KPI Ribbon sync
+      const kpiCovVal = document.getElementById('kpi-covenant-val');
+      const kpiCovBadge = document.getElementById('kpi-covenant-badge');
+      const kpiMisVal = document.getElementById('kpi-misstatement-val');
+
+      // Calculate simulated EBT & CR dynamically
+      const simEbt = (9.97 - (num / 100)).toFixed(2);
+      const simCr = (1.88 - (num / 839) * 0.36).toFixed(2);
+      const misAmount = (num * 10000000).toLocaleString('id-ID');
+
+      ebtSvg.textContent = `EBT: Rp ${simEbt.replace('.', ',')} M`;
+      crSvg.textContent = `CR: ${simCr.replace('.', ',')}x`;
+      kpiMisVal.innerText = `Rp ${misAmount}`;
+      kpiCovBadge.innerText = `CR: ${simCr}x`;
+
+      // Rotate needle angles (-140deg to -40deg)
+      const angle = -45 - ((num / 839) * 100);
+      const rad = (angle * Math.PI) / 180;
+      const nx = Math.cos(rad) * 35;
+      const ny = Math.sin(rad) * 35;
+
+      ebtHand.setAttribute('x2', nx.toFixed(1));
+      ebtHand.setAttribute('y2', ny.toFixed(1));
+      crHand.setAttribute('x2', (nx * 0.9).toFixed(1));
+      crHand.setAttribute('y2', (ny * 1.05).toFixed(1));
+
+      if (num > 200) {
+        covSummary.innerText = 'WANPRESTASI (DEFAULT)';
+        covSummary.className = 'text-rose-400 font-bold';
+        covBadge.innerText = 'BREACH DETECTED';
+        covBadge.className = 'text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold';
+        alarmBox.setAttribute('fill', '#dc2626');
+        alarmText.textContent = 'DEFAULT: KREDIT BANK JATUH TEMPO';
+        ebtSvg.setAttribute('fill', '#fca5a5');
+        crSvg.setAttribute('fill', '#fca5a5');
+
+        kpiCovVal.innerText = 'WANPRESTASI';
+        kpiCovVal.className = 'text-sm sm:text-base font-mono-code font-bold text-rose-400 mt-0.5';
+        kpiCovBadge.className = 'text-[10px] font-mono-code px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30';
+      } else {
+        covSummary.innerText = 'MEMENUHI SYARAT (UNADJUSTED)';
+        covSummary.className = 'text-amber-400 font-bold';
+        covBadge.innerText = 'RASIO AMAN (SEMU)';
+        covBadge.className = 'text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold';
+        alarmBox.setAttribute('fill', '#d97706');
+        alarmText.textContent = 'PERINGATAN: LABA SEBELUM KOREKSI AJE';
+        ebtSvg.setAttribute('fill', '#86efac');
+        crSvg.setAttribute('fill', '#86efac');
+
+        kpiCovVal.innerText = 'AMAN (SEMU)';
+        kpiCovVal.className = 'text-sm sm:text-base font-mono-code font-bold text-amber-400 mt-0.5';
+        kpiCovBadge.className = 'text-[10px] font-mono-code px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30';
+      }
+    }
+
+    // Interactive Model 5: Partner Opinion Quiz
+    function submitQuiz(option, btnEl) {
+      playFlipSound();
+      const fb = document.getElementById('quiz-feedback');
+      fb.classList.remove('hidden');
+
+      // Reset button styles
+      document.querySelectorAll('.quiz-opt-btn').forEach(b => {
+        b.className = 'quiz-opt-btn w-full text-left p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-medium transition border border-slate-700 flex items-center gap-2.5';
+      });
+
+      const kpiOpVal = document.getElementById('kpi-opinion-val');
+      const kpiOpBadge = document.getElementById('kpi-opinion-badge');
+
+      if (option === 3) {
+        btnEl.className = 'quiz-opt-btn w-full text-left p-2.5 rounded-lg bg-emerald-900/90 text-emerald-100 text-xs font-bold transition border-2 border-emerald-500 flex items-center gap-2.5';
+        fb.className = 'mt-3 p-3 rounded-lg text-xs leading-relaxed bg-emerald-50 text-emerald-900 border border-emerald-300';
+        fb.innerHTML = '<strong>Tepat Sekali! ⭐⭐⭐</strong><br>Sesuai <strong>SA 705</strong>, karena salah saji bernilai Rp8,35 Miliar melebihi materialitas secara pervasif dan manajemen menolak koreksi, auditor <strong>wajib menerbitkan Opini Tidak Wajar (Adverse Opinion)</strong>.';
+        
+        kpiOpVal.innerText = 'TIDAK WAJAR (ADVERSE)';
+        kpiOpVal.className = 'text-sm sm:text-base font-mono-code font-bold text-emerald-400 mt-0.5';
+        kpiOpBadge.innerText = 'SA 705 TERVERIFIKASI';
+        kpiOpBadge.className = 'text-[10px] font-mono-code px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        logKKPEvent('FINAL-705', 'Opini Sah', 'Partner menetapkan Opini Tidak Wajar (Adverse Opinion).');
+      } else {
+        btnEl.className = 'quiz-opt-btn w-full text-left p-2.5 rounded-lg bg-rose-900/90 text-rose-100 text-xs font-bold transition border-2 border-rose-500 flex items-center gap-2.5';
+        fb.className = 'mt-3 p-3 rounded-lg text-xs leading-relaxed bg-rose-50 text-rose-900 border border-rose-300';
+        fb.innerHTML = '<strong>Kurang Tepat! ❌</strong><br>Salah saji sangat pervasif dan merusak kewajaran laporan keuangan secara menyeluruh. Pilihan yang tepat adalah <strong>Opini Tidak Wajar (Adverse Opinion)</strong> jika koreksi ditolak manajemen.';
+        
+        kpiOpVal.innerText = 'EVALUASI ULANG';
+        kpiOpVal.className = 'text-sm sm:text-base font-mono-code font-bold text-rose-400 mt-0.5';
+      }
+    }
+
+    // Reset All Interactive States
+    function resetAllSimulations() {
+      // Reset Spread 1
+      document.getElementById('mat-slider').value = 163;
+      updateSieve(163);
+
+      // Reset Spread 2
+      setBookDirection('vouching');
+
+      // Reset Spread 3
+      if (bolPresent) toggleBOL();
+
+      // Reset Spread 4
+      document.getElementById('ecl-slider').value = 839;
+      updateEclImpact(839);
+
+      // Reset Spread 5
+      document.getElementById('quiz-feedback').classList.add('hidden');
+      document.querySelectorAll('.quiz-opt-btn').forEach(b => {
+        b.className = 'quiz-opt-btn w-full text-left p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-medium transition border border-slate-700 flex items-center gap-2.5';
+      });
+      document.getElementById('kpi-opinion-val').innerText = 'BELUM DITETAPKAN';
+      document.getElementById('kpi-opinion-val').className = 'text-sm sm:text-base font-mono-code font-bold text-slate-300 mt-0.5';
+      document.getElementById('kpi-opinion-badge').innerText = 'SA 705';
+      document.getElementById('kpi-opinion-badge').className = 'text-[10px] font-mono-code px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700';
+
+      // Return to Chapter 1
+      showSpread(1);
+      logKKPEvent('SYSTEM', 'Reset', 'Seluruh parameter simulasi dan kertas kerja dikembalikan ke kondisi awal.');
+    }
+
+    // Initialize state on load
+    window.onload = function() {
+      document.getElementById('btn-prev').disabled = true;
+      updateProgress();
+    };
+  </script>
+</body>
+</html>
